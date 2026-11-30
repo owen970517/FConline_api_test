@@ -102,18 +102,19 @@ class TestMatchDetail:
 
     def test_몰수_매치_결과_확인(self, forfeit_matches):
         # matchEndType: 0 정상종료, 1 몰수승, 2 몰수패
-        expected_result = {FORFEIT_WIN: "승", FORFEIT_LOSS: "패"}
+        # 상대가 나간 뒤 이긴 쪽이 경기를 끝까지 진행하면 몰수승(1)이 아니라 정상종료(0)로 기록됩니다.
         for d in forfeit_matches:
             end_types = sorted(m["matchDetail"]["matchEndType"] for m in d["matchInfo"])
-            assert end_types == [FORFEIT_WIN, FORFEIT_LOSS], (
-                f"매치 {d['matchId']}: 몰수 경기는 한쪽이 몰수승(1), 다른 쪽이 몰수패(2)여야 합니다: {end_types}"
+            assert end_types in ([NORMAL_END, FORFEIT_LOSS], [FORFEIT_WIN, FORFEIT_LOSS]), (
+                f"매치 {d['matchId']}: 몰수 경기는 한쪽이 몰수패(2), 다른 쪽이 몰수승(1) 또는 정상종료(0)여야 합니다: {end_types}"
             )
 
             for m in d["matchInfo"]:
                 end_type = m["matchDetail"]["matchEndType"]
                 result = m["matchDetail"]["matchResult"]
-                assert result == expected_result[end_type], (
-                    f"매치 {d['matchId']}: matchEndType {end_type}인데 결과가 {result}입니다 (기대 {expected_result[end_type]})"
+                expected = "패" if end_type == FORFEIT_LOSS else "승"
+                assert result == expected, (
+                    f"매치 {d['matchId']}: matchEndType {end_type}인데 결과가 {result}입니다 (기대 {expected})"
                 )
 
     def test_슈팅과_골_기록이_일치한다(self, normal_matches):
